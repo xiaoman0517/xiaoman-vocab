@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小满记词 · 多语言单词学习与测验</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- 引入 XLSX 库用于文件导出 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* ===== 设计变量 ===== */
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-soft: #eef2ff;
+            --success: #10b981;
+            --success-dark: #059669;
+            --success-soft: #ecfdf5;
+            --danger: #ef4444;
+            --danger-dark: #dc2626;
+            --danger-soft: #fef2f2;
+            --warning: #f59e0b;
+            --warning-dark: #d97706;
+            --warning-soft: #fffbeb;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+            --radius: 0.75rem;
+            --radius-lg: 1.15rem;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.10);
+            --shadow-md: 0 8px 20px -6px rgba(30, 41, 59, 0.18);
+            --shadow-lg: 0 24px 48px -16px rgba(79, 70, 229, 0.30);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { height: 100%; }
+
+        body {
+            font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background:
+                radial-gradient(1100px 600px at 8% -10%, rgba(99, 102, 241, 0.12), transparent 60%),
+                radial-gradient(900px 500px at 108% 8%, rgba(139, 92, 246, 0.10), transparent 55%),
+                linear-gradient(160deg, #eef2ff 0%, #f8fafc 55%, #fdf4ff 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            color: var(--gray-700);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container-quiz {
+            max-width: 720px;
+            height: 100%;
+        }
+
+        .card-quiz {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== 头部 ===== */
+        .header-quiz {
+            flex: none;
+            background: linear-gradient(135deg, #6366f1 0%, #7c3aed 55%, #a855f7 100%);
+            padding: 0.9rem 1.25rem;
+            color: #fff;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header-quiz::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(600px 220px at 85% -60%, rgba(255, 255, 255, 0.28), transparent 60%);
+            pointer-events: none;
+        }
+        .header-quiz h1 {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1.18rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            line-height: 1.2;
+            margin: 0;
+        }
+        .header-quiz h1 i { font-size: 1.05rem; opacity: 0.95; }
+        .header-quiz p {
+            position: relative;
+            margin: 0.25rem 0 0;
+            font-size: 0.66rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            opacity: 0.85;
+            line-height: 1;
+        }
+
+        .quiz-main {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 0.65rem 0.9rem 0.4rem;
+            overflow: hidden;
+        }
+        /* ===== 语音设置（紧凑单行） ===== */
+        .voice-setting-box {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.6rem;
+            padding: 0.5rem 0.75rem;
+            background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+        }
+        .voice-title {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            white-space: nowrap;
+        }
+        .voice-title i { color: var(--primary); font-size: 0.85rem; }
+        .voice-fields {
+            flex: 1;
+            display: flex;
+            gap: 0.6rem;
+            min-width: 0;
+        }
+        .voice-field {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-width: 0;
+        }
+        .voice-field label {
+            flex: none;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--gray-500);
+            white-space: nowrap;
+        }
+        .voice-input-group {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+        select.select-custom {
+            width: 100%;
+            min-width: 0;
+            padding: 0.32rem 1.9rem 0.32rem 0.55rem;
+            border: 1px solid var(--gray-200);
+            border-radius: 0.5rem;
+            background-color: #fff;
+            font-size: 0.76rem;
+            color: var(--gray-700);
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b'%3e%3cpath d='M7 7l3 3 3-3m0 6l-3-3-3 3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.45rem center;
+            background-size: 1em 1em;
+            text-overflow: ellipsis;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        select.select-custom:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .voice-loading {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            margin-left: 0.35rem;
+            color: var(--primary);
+            font-size: 0.85rem;
+        }
+
+        /* ===== 工具条：加载文件 + 统计 ===== */
+        .toolbar-row {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            margin-bottom: 0.6rem;
+        }
+        .quiz-stats {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.35rem;
+        }
+        .quiz-stats span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            border-radius: 999px;
+        }
+        /* ===== 模式切换（分段控件） ===== */
+        .mode-switch {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            width: fit-content;
+            margin: 0 auto 0.7rem;
+            padding: 0.28rem;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-200);
+            border-radius: 999px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: var(--gray-500);
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 0.42rem 1.15rem;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            white-space: nowrap;
+            transition: all 0.22s ease;
+        }
+        .mode-btn i { font-size: 0.8rem; }
+        .mode-btn:hover { color: var(--gray-700); }
+        .mode-btn.active {
+            background: #fff !important;
+            color: var(--primary) !important;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+        }
+        .mode-btn:not(.active) {
+            background: transparent !important;
+        }
+
+        /* ===== 通用按钮 ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            font-size: 0.82rem;
+            line-height: 1.15;
+            padding: 0.55rem 1rem;
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+        }
+        .btn i { font-size: 0.85em; }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.75rem; border-radius: 0.6rem; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 12px -4px rgba(99, 102, 241, 0.5); }
+        .btn-primary:hover:not(:disabled) { box-shadow: 0 8px 16px -6px rgba(99, 102, 241, 0.55); }
+        .btn-success { background: linear-gradient(135deg, var(--success), var(--success-dark)); color: #fff; box-shadow: 0 4px 12px -4px rgba(16, 185, 129, 0.5); }
+        .btn-danger { background: linear-gradient(135deg, var(--danger), var(--danger-dark)); color: #fff; box-shadow: 0 4px 12px -4px rgba(239, 68, 68, 0.5); }
+        .btn-warning { background: linear-gradient(135deg, var(--warning), var(--warning-dark)); color: #fff; box-shadow: 0 4px 12px -4px rgba(245, 158, 11, 0.5); }
+        .btn-soft { background: #fff; color: var(--gray-700); border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm); }
+        .btn-soft:hover:not(:disabled) { background: var(--gray-100); }
+        /* ===== 模式内容区 ===== */
+        .mode-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0.25rem 0.4rem;
+            text-align: center;
+        }
+
+        /* 空状态提示 */
+        .empty-prompt {
+            padding: 0.4rem;
+            text-align: center;
+        }
+        .empty-icon {
+            width: 3.1rem;
+            height: 3.1rem;
+            margin: 0 auto 0.5rem;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .empty-prompt h3 { font-size: 1rem; font-weight: 600; color: var(--gray-700); margin: 0 0 0.25rem; }
+        .empty-prompt p { font-size: 0.75rem; color: var(--gray-500); line-height: 1.5; margin: 0; }
+
+        /* 单词展示 */
+        .word-display {
+            font-size: clamp(1.6rem, 4.5vh, 2.3rem);
+            font-weight: 800;
+            color: var(--gray-800);
+            line-height: 1.15;
+            margin: 0.2rem 0 0.1rem;
+            word-break: break-word;
+        }
+        .phonetic-display {
+            font-size: 0.95rem;
+            color: var(--gray-500);
+            margin-bottom: 0.35rem;
+            line-height: 1.2;
+        }
+        .definition-display {
+            font-size: 0.95rem;
+            line-height: 1.45;
+            background: var(--primary-soft);
+            border: 1px solid rgba(99, 102, 241, 0.18);
+            border-radius: var(--radius);
+            color: var(--gray-800);
+            padding: 0.5rem 0.75rem;
+            margin: 0.3rem 0;
+        }
+        .example-sentence-display {
+            font-size: 0.9rem;
+            line-height: 1.45;
+            background: var(--success-soft);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: var(--radius);
+            padding: 0.55rem 0.75rem;
+            margin: 0.3rem 0 0.4rem;
+            text-align: left;
+        }
+        .example-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+        .example-head h6 {
+            margin: 0;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--success-dark);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .example-sentence {
+            font-size: 0.92rem;
+            font-style: italic;
+            color: var(--gray-800);
+            margin-bottom: 0.2rem;
+            line-height: 1.45;
+        }
+        .example-translation { font-size: 0.8rem; color: var(--gray-500); line-height: 1.4; }
+
+        /* 学习进度 */
+        .progress-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin: 0.45rem 0 0.5rem;
+        }
+        .progress-track {
+            flex: 1;
+            height: 0.5rem;
+            background: var(--gray-100);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #8b5cf6);
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+        #studyProgressText {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--gray-500);
+            white-space: nowrap;
+        }
+
+        /* 学习控制 */
+        .study-controls {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 0.4rem 0 0.5rem;
+        }
+        .study-controls .btn { flex: 1; max-width: 8.5rem; }
+        .study-autoplay-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .study-autoplay-btn {
+            background: linear-gradient(135deg, var(--warning), var(--warning-dark)) !important;
+            color: #fff !important;
+            box-shadow: 0 3px 10px -3px rgba(245, 158, 11, 0.5);
+        }
+        .study-autoplay-btn:not(.bg-red-500):hover { background: var(--warning-dark) !important; }
+        .study-autoplay-btn.bg-red-500 { background: linear-gradient(135deg, var(--danger), var(--danger-dark)) !important; }
+        .study-autoplay-btn.bg-red-500:hover { background: var(--danger-dark) !important; }
+        .interval-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--gray-500);
+            background: #fff;
+            border: 1px solid var(--gray-200);
+            border-radius: 0.6rem;
+            padding: 0.3rem 0.6rem;
+        }
+        .interval-label i { color: var(--primary); }
+        .interval-input {
+            width: 2.6rem;
+            padding: 0.12rem 0.25rem;
+            border: 1px solid var(--gray-200);
+            border-radius: 0.4rem;
+            font-size: 0.75rem;
+            text-align: center;
+            background: var(--gray-50);
+            color: var(--gray-800);
+        }
+        .interval-input:focus { outline: none; border-color: var(--primary); }
+        /* ===== 测试模式 ===== */
+        .quiz-prompt {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 0.35rem 0;
+        }
+        .quiz-play-btns {
+            display: flex;
+            gap: 0.6rem;
+            margin: 0.3rem 0;
+        }
+        .quiz-play-btns .btn { padding: 0.65rem 1rem; }
+        .quiz-controls {
+            display: flex;
+            gap: 0.6rem;
+            margin: 0.45rem 0 0.3rem;
+        }
+        .quiz-controls .btn { padding: 0.65rem 1rem; }
+
+        /* 详情面板 */
+        .details-panel {
+            background: var(--warning-soft);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-left: 4px solid var(--warning);
+            border-radius: var(--radius);
+            padding: 0.7rem 0.9rem;
+            margin-top: 0.6rem;
+            text-align: left;
+        }
+        .details-panel h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 0 0 0.4rem;
+        }
+        #quizDetailsContent p { font-size: 0.82rem; line-height: 1.55; margin: 0 0 0.2rem; }
+        #quizDetailsContent strong { color: var(--gray-700); }
+        #quizDetailsContent .text-blue-800 { color: var(--primary); }
+        .details-panel .btn { margin-top: 0.5rem; }
+
+        /* ===== 底部操作栏 ===== */
+        .footer-bar {
+            flex: none;
+            border-top: 1px solid var(--gray-200);
+            padding: 0.55rem 0.9rem 0.7rem;
+        }
+        .btn-export {
+            width: 100%;
+            background: var(--gray-100);
+            color: var(--gray-700);
+            border: 1px solid var(--gray-200);
+            border-radius: 999px;
+        }
+        .btn-export:hover:not(:disabled) { background: var(--gray-200); color: var(--gray-800); }
+
+        /* 释义/例句的显示与隐藏过渡 */
+        .hidden-content {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease, max-height 0.35s ease;
+        }
+        .visible-content {
+            opacity: 1;
+            max-height: 600px;
+            transition: opacity 0.35s ease, max-height 0.35s ease;
+        }
+        /* ===== 响应式压缩：适配不同高度的屏幕，避免页面滚动 ===== */
+        @media (max-width: 640px) {
+            .toolbar-row { flex-wrap: wrap; }
+            .quiz-stats { justify-content: center; width: 100%; }
+            .voice-title { display: none; }
+            .voice-fields { gap: 0.4rem; }
+            .voice-field label { display: none; }
+            .study-controls .btn { font-size: 0.74rem; padding: 0.5rem 0.4rem; }
+        }
+
+        @media (max-height: 780px) {
+            .header-quiz { padding: 0.6rem 1rem; }
+            .header-quiz h1 { font-size: 1.05rem; }
+            .header-quiz p { margin-top: 0.18rem; }
+            .quiz-main { padding: 0.5rem 0.75rem 0.35rem; }
+            .voice-setting-box { padding: 0.4rem 0.6rem; margin-bottom: 0.45rem; }
+            .toolbar-row { margin-bottom: 0.45rem; }
+            .mode-switch { margin-bottom: 0.5rem; }
+            .mode-btn { padding: 0.34rem 0.9rem; font-size: 0.76rem; }
+            .mode-content { padding: 0 0.3rem; }
+            .footer-bar { padding: 0.4rem 0.7rem 0.5rem; }
+            .study-controls { margin: 0.3rem 0 0.4rem; }
+        }
+
+        @media (max-height: 680px) {
+            .header-quiz p { display: none; }
+            .header-quiz { padding: 0.45rem 0.8rem; }
+            .header-quiz h1 { font-size: 1rem; }
+            .voice-setting-box { padding: 0.35rem 0.5rem; margin-bottom: 0.35rem; }
+            .voice-title { display: none; }
+            .voice-fields { gap: 0.4rem; }
+            .voice-field label { display: none; }
+            .toolbar-row { margin-bottom: 0.35rem; }
+            .mode-switch { margin-bottom: 0.4rem; padding: 0.22rem; }
+            .mode-btn { padding: 0.3rem 0.8rem; font-size: 0.72rem; }
+            .btn { padding: 0.45rem 0.8rem; font-size: 0.78rem; }
+            .btn-sm { padding: 0.32rem 0.6rem; }
+            .word-display { font-size: 1.6rem; margin: 0.1rem 0; }
+            .phonetic-display { margin-bottom: 0.2rem; }
+            .definition-display, .example-sentence-display { padding: 0.4rem 0.6rem; margin: 0.2rem 0; }
+            .progress-row { margin: 0.3rem 0 0.35rem; }
+            .study-controls { margin: 0.25rem 0 0.3rem; }
+            .quiz-play-btns .btn, .quiz-controls .btn { padding: 0.55rem 0.8rem; }
+            .footer-bar { padding: 0.35rem 0.6rem 0.4rem; }
+        }
+
+        @media (max-height: 580px) {
+            .quiz-main { padding: 0.35rem 0.6rem 0.2rem; }
+            .voice-setting-box { margin-bottom: 0.25rem; padding: 0.3rem 0.45rem; }
+            .toolbar-row { margin-bottom: 0.25rem; }
+            .mode-switch { margin-bottom: 0.3rem; }
+            select.select-custom { padding-top: 0.22rem; padding-bottom: 0.22rem; font-size: 0.7rem; }
+            .empty-icon { width: 2.5rem; height: 2.5rem; font-size: 1rem; margin-bottom: 0.35rem; }
+            .empty-prompt h3 { font-size: 0.9rem; }
+            .word-display { font-size: 1.45rem; }
+            .phonetic-display { font-size: 0.85rem; }
+            .study-controls .btn { padding: 0.4rem 0.35rem; font-size: 0.7rem; }
+            .quiz-prompt { font-size: 1rem; margin: 0.2rem 0; }
+            .quiz-play-btns { margin: 0.2rem 0; }
+        }
+    </style>
+</head>
+<body class="p-2 flex items-center justify-center">
+    <div class="container-quiz w-full mx-auto">
+        <div class="card-quiz bg-white">
+            <!-- 头部 -->
+            <header class="header-quiz">
+                <h1><i class="fas fa-headphones-alt"></i> 小满记词</h1>
+                <p>多语言单词学习 · 智能语音测验</p>
+            </header>
+
+            <div class="quiz-main">
+                <!-- 语音合成设置（紧凑单行） -->
+                <div class="voice-setting-box">
+                    <span class="voice-title"><i class="fas fa-cogs"></i> 语音设置</span>
+                    <div class="voice-fields">
+                        <div class="voice-field">
+                            <label for="languageSelect">语言</label>
+                            <select id="languageSelect" class="select-custom"></select>
+                        </div>
+                        <div class="voice-field">
+                            <label for="voiceSelect">音色</label>
+                            <div class="voice-input-group">
+                                <select id="voiceSelect" class="select-custom">
+                                    <option value="">加载中...</option>
+                                </select>
+                                <span class="voice-loading" id="awsLoading">
+                                    <i class="fas fa-spinner fa-spin"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 文件加载和统计区域 -->
+                <div class="toolbar-row">
+                    <button id="loadFileBtn" class="btn btn-primary">
+                        <i class="fas fa-upload"></i> <span id="loadFileBtnText">加载 Excel 单词表</span>
+                    </button>
+                    <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" class="hidden">
+
+                    <div id="quizStats" class="quiz-stats">
+                        <span class="bg-blue-100 text-blue-800">总计: 0</span>
+                        <span class="bg-yellow-100 text-yellow-800">剩余: 0</span>
+                        <span class="bg-red-100 text-red-800">未掌握: 0</span>
+                    </div>
+                </div>
+
+                <!-- 模式选择器 -->
+                <div class="mode-switch">
+                    <button id="modeStudyBtn" class="mode-btn active"><i class="fas fa-book"></i> 学习模式</button>
+                    <button id="modeQuizBtn" class="mode-btn"><i class="fas fa-clipboard-check"></i> 测试模式</button>
+                </div>
+                <!-- 学习模式内容区 -->
+                <div id="studyModeContent" class="mode-content hidden">
+                    <div id="studyInitialPrompt" class="empty-prompt">
+                        <div class="empty-icon"><i class="fas fa-book-open"></i></div>
+                        <h3>请先加载一个单词表文件开始学习。</h3>
+                        <p>Excel 文件应包含单词、音标、释义、例句和例句翻译等列。</p>
+                    </div>
+
+                    <div id="studyWordDisplayArea" style="display: none;">
+                        <div class="word-display" id="studyCurrentWord"></div>
+                        <div class="phonetic-display" id="studyCurrentPhonetic"></div>
+
+                        <div class="definition-display hidden-content" id="studyCurrentDefinition"></div>
+                        <div class="example-sentence-display hidden-content" id="studyExampleSentenceArea">
+                            <div class="example-head">
+                                <h6><i class="fas fa-comment-dots"></i> 例句</h6>
+                                <button id="studyPlayExampleBtn" class="btn btn-soft btn-sm">
+                                    <i class="fas fa-volume-up"></i> 朗读例句
+                                </button>
+                            </div>
+                            <div id="studyExampleSentence" class="example-sentence"></div>
+                            <div id="studyExampleTranslation" class="example-translation"></div>
+                        </div>
+
+                        <div class="progress-row">
+                            <div class="progress-track">
+                                <div class="progress-bar" id="studyProgressBar" style="width: 0%"></div>
+                            </div>
+                            <span id="studyProgressText">0/0</span>
+                        </div>
+
+                        <div id="studyControls" class="study-controls">
+                            <button id="studyPrevBtn" class="btn btn-soft" disabled>
+                                <i class="fas fa-step-backward"></i> 上一个
+                            </button>
+                            <button id="studyPlayBtn" class="btn btn-success" disabled>
+                                <i class="fas fa-play"></i> 播放
+                            </button>
+                            <button id="studyNextBtn" class="btn btn-primary" disabled>
+                                <i class="fas fa-step-forward"></i> 下一个
+                            </button>
+                        </div>
+
+                        <div class="study-autoplay-row">
+                            <button id="studyAutoPlayBtn" class="btn btn-warning btn-sm study-autoplay-btn" disabled>
+                                <i class="fas fa-sync-alt"></i> 自动播放
+                            </button>
+                            <button id="studyAutoPlayWithExampleBtn" class="btn btn-warning btn-sm study-autoplay-btn" disabled>
+                                <i class="fas fa-sync"></i> 自动播放（带例句）
+                            </button>
+                            <label class="interval-label">
+                                <i class="fas fa-clock"></i> 间隔
+                                <input type="number" id="studyIntervalInput" class="interval-input" value="2" min="1" max="10">
+                                <span>秒</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <!-- 测验模式内容区 -->
+                <div id="quizModeContent" class="mode-content hidden">
+                    <div id="initialPrompt" class="empty-prompt">
+                        <div class="empty-icon"><i class="fas fa-clipboard-list"></i></div>
+                        <h3>请先加载一个单词表文件开始测验。</h3>
+                        <p>Excel 文件应包含 'word', 'phonetic', 'definition', 'example', 'exampleTranslation' 等列。</p>
+                    </div>
+
+                    <h3 id="quizPrompt" class="quiz-prompt hidden">你认识这个单词吗？</h3>
+
+                    <div class="quiz-play-btns">
+                        <button id="quizPlayButton" class="btn btn-primary flex-1" disabled>
+                            <i class="fas fa-play"></i> 播放发音
+                        </button>
+                        <button id="quizPlayExampleButton" class="btn btn-success flex-1" disabled>
+                            <i class="fas fa-play"></i> 播放例句
+                        </button>
+                    </div>
+
+                    <div id="quizControls" class="quiz-controls hidden">
+                        <button id="quizKnowBtn" class="btn btn-success flex-1"><i class="fas fa-check"></i> 我认识</button>
+                        <button id="quizUnknownBtn" class="btn btn-danger flex-1"><i class="fas fa-times"></i> 我不认识</button>
+                    </div>
+
+                    <div id="quizDetailsPanel" class="details-panel hidden">
+                        <h4 id="quizDetailsTitle">单词详情</h4>
+                        <div id="quizDetailsContent" class="text-gray-700"></div>
+                        <button id="quizNextWordBtn" class="btn btn-primary w-full"><i class="fas fa-arrow-right"></i> 下一个单词</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部操作栏 -->
+            <div class="footer-bar">
+                <button id="quizExportBtn" class="btn btn-export"><i class="fas fa-download"></i> 导出未掌握的单词</button>
+            </div>
+
+            <!-- 隐藏的 Audio 播放器 -->
+            <audio id="audioPlayer"></audio>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心数据：应用数据和备份音色 ---
+        
+        // 应用程序的翻译和示例数据
+        const ALL_APP_DATA = {
+            "uiTranslations": {
+                "zh-CN": {
+                    "loadFileBtnText": "加载 Excel 单词表",
+                    "msgNoVoiceSelected": "请选择一个音色！",
+                    "msgBackendNoAudio": "后端未返回音频数据。",
+                    "msgApiError": "语音合成 API 错误: {error}",
+                    "msgLoadVoicesFailed": "加载音色失败: {error}",
+                    "msgApiVoiceListFailed": "无法从 API 获取音色列表，状态: {status}，错误: {error}",
+                    "msgApiVoiceListFormatError": "后端返回的数据格式不正确，缺少音色列表。",
+                    "msgApiVoiceListFailedFallback": "无法加载音色列表（API连接失败）。已使用本地备用音色，语音合成功能可能受限。",
+                    "msgNoWorksheet": "Excel文件中找不到工作表。",
+                    "msgNoDataInSheet": "工作表中没有有效的数据行。",
+                    "msgExcelReadFailed": "Excel 文件读取失败，请检查文件格式。",
+                    "msgFileReaderError": "文件读取器错误。",
+                    "msgLoadingLanguages": "加载语言...",
+                    "msgLoadingVoices": "加载音色...",
+                    "msgLoadFailed": "加载失败",
+                    "msgNoDataToDownload": "太棒了！目前没有不认识的单词可以导出。",
+                    "quizPlayButtonText": "播放发音",
+                    "quizPrompt": "你认识这个单词吗？",
+                    "quizKnowBtnText": "我认识",
+                    "quizUnknownBtnText": "我不认识",
+                    "quizDetailsTitle": "单词详情",
+                    "quizNextWordBtnText": "下一个单词",
+                    "quizExportBtnText": "导出未掌握的单词",
+                    "word": "单词",
+                    "phonetic": "音标",
+                    "definition": "释义",
+                    "exampleSentenceTitle": "例句",
+                    "exampleTranslation": "例句翻译",
+                    "msgNoVoicesForLang": "此语言或引擎无可用音色",
+                    "msgAllWordsMastered": "🎉 恭喜你！所有单词都掌握了！",
+                    "msgSelectLanguage": "请选择语言",
+                    "msgSelectVoice": "请选择音色"
+                }
+            },
+            "pollyLanguageDisplayNames": {
+                "arb": "阿拉伯语",
+                "ar-AE": "阿拉伯语（海湾）",
+                "ca-ES": "加泰罗尼亚语",
+                "yue-CN": "中文（粤语）",
+                "cmn-CN": "中文（普通话）",
+                "cs-CZ": "捷克语",
+                "da-DK": "丹麦语",
+                "nl-BE": "荷兰语（比利时）",
+                "nl-NL": "荷兰语",
+                "en-AU": "英语（澳大利亚）",
+                "en-GB": "英语（英国）",
+                "en-IN": "英语（印度）",
+                "en-NZ": "英语（新西兰）",
+                "en-SG": "英语（新加坡）",
+                "en-ZA": "英语（南非）",
+                "en-US": "英语（美国）",
+                "en-GB-WLS": "英语（威尔士）",
+                "fi-FI": "芬兰语",
+                "fr-FR": "法语",
+                "fr-BE": "法语（比利时）",
+                "fr-CA": "法语（加拿大）",
+                "hi-IN": "印地语",
+                "de-DE": "德语",
+                "de-AT": "德语（奥地利）",
+                "de-CH": "德语（瑞士）",
+                "is-IS": "冰岛语",
+                "it-IT": "意大利语",
+                "ja-JP": "日语",
+                "ko-KR": "韩语",
+                "nb-NO": "挪威语",
+                "pl-PL": "波兰语",
+                "pt-BR": "葡萄牙语（巴西）",
+                "pt-PT": "葡萄牙语（葡萄牙）",
+                "ro-RO": "罗马尼亚语",
+                "ru-RU": "俄语",
+                "es-ES": "西班牙语（西班牙）",
+                "es-MX": "西班牙语（墨西哥）",
+                "es-US": "西班牙语（美国）",
+                "sv-SE": "瑞典语",
+                "tr-TR": "土耳其语",
+                "cy-GB": "威尔士语"
+            }
+        };
+
+        // --- API 配置 (由服务端从环境变量注入 window.API_GATEWAY_URL，无硬编码) ---
+        const API_GATEWAY_URL = window.API_GATEWAY_URL;
+        const LAMBDA_VOICES_URL = `${API_GATEWAY_URL}/voices`;
+        const LAMBDA_SYNTHESIZE_URL = `${API_GATEWAY_URL}/synthesize`;
+
+        // --- 测验模式状态 ---
+        let allWordsData = [];      // 从 Excel 加载的所有单词
+        let currentQuizList = [];    // 当前这一轮要测验的单词列表
+        let unknownWordsList = [];   // 在本轮测验中，标记为“不认识”的单词
+        let currentQuizWord = null;  // 当前正在测验的单词对象
+        let allPollyVoices = [];     // 可用音色列表
+        let isPlaying = false;       // 播放状态锁
+        
+        // 默认界面语言为中文
+        var currentUILanguage = 'zh-CN'; 
+        var t = ALL_APP_DATA.uiTranslations[currentUILanguage] || ALL_APP_DATA.uiTranslations['zh-CN'];
+        
+        // --- DOM 元素 ---
+        // 模式切换
+        const modeStudyBtn = document.getElementById('modeStudyBtn');
+        const modeQuizBtn = document.getElementById('modeQuizBtn');
+        const studyModeContent = document.getElementById('studyModeContent');
+        const quizModeContent = document.getElementById('quizModeContent');
+        
+        // 文件加载
+        const fileInput = document.getElementById('fileInput');
+        const loadFileBtn = document.getElementById('loadFileBtn');
+        
+        // 测验模式元素
+        const quizStats = document.getElementById('quizStats');
+        const quizPlayButton = document.getElementById('quizPlayButton');
+        const quizPlayExampleButton = document.getElementById('quizPlayExampleButton');
+        const quizPrompt = document.getElementById('quizPrompt');
+        const quizControls = document.getElementById('quizControls');
+        const quizKnowBtn = document.getElementById('quizKnowBtn');
+        const quizUnknownBtn = document.getElementById('quizUnknownBtn');
+        const quizDetailsPanel = document.getElementById('quizDetailsPanel');
+        const quizDetailsContent = document.getElementById('quizDetailsContent');
+        const quizNextWordBtn = document.getElementById('quizNextWordBtn');
+        const quizExportBtn = document.getElementById('quizExportBtn');
+        const initialPrompt = document.getElementById('initialPrompt');
+        
+        // 学习模式元素
+        const studyInitialPrompt = document.getElementById('studyInitialPrompt');
+        const studyWordDisplayArea = document.getElementById('studyWordDisplayArea');
+        const studyCurrentWord = document.getElementById('studyCurrentWord');
+        const studyCurrentPhonetic = document.getElementById('studyCurrentPhonetic');
+        const studyCurrentDefinition = document.getElementById('studyCurrentDefinition');
+        const studyExampleSentenceArea = document.getElementById('studyExampleSentenceArea');
+        const studyExampleSentence = document.getElementById('studyExampleSentence');
+        const studyExampleTranslation = document.getElementById('studyExampleTranslation');
+        const studyPlayExampleBtn = document.getElementById('studyPlayExampleBtn');
+        const studyProgressBar = document.getElementById('studyProgressBar');
+        const studyProgressText = document.getElementById('studyProgressText');
+        const studyPrevBtn = document.getElementById('studyPrevBtn');
+        const studyPlayBtn = document.getElementById('studyPlayBtn');
+        const studyNextBtn = document.getElementById('studyNextBtn');
+        const studyAutoPlayBtn = document.getElementById('studyAutoPlayBtn');
+        const studyAutoPlayWithExampleBtn = document.getElementById('studyAutoPlayWithExampleBtn');
+        const studyIntervalInput = document.getElementById('studyIntervalInput');
+        
+        // 共享元素
+        const audioPlayer = document.getElementById('audioPlayer');
+        const quizCard = document.querySelector('.card-quiz');
+        const languageSelect = document.getElementById('languageSelect');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const awsLoading = document.getElementById('awsLoading');
+        
+        // 学习模式状态
+        let studyCurrentIndex = 0;
+        let studyAutoPlayTimeoutId = null;
+        let studyCurrentAutoPlayMode = 'none'; // 'none', 'wordOnly', 'wordWithExample'
+
+        // --- 辅助函数 ---
+
+        /**
+         * 具有指数退避的 fetch 重试机制
+         */
+        async function fetchWithRetry(url, options = {}, retries = 5) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        // 如果 HTTP 状态码不是 2xx，抛出错误
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i < retries - 1) {
+                        const delay = Math.pow(2, i) * 100; 
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    } else {
+                        throw error;
+                    }
+                }
+            }
+        }
+
+        /**
+         * 显示消息框
+         */
+        function showMessageBox(key, replacements = {}) {
+            let message = t[key] || key;
+            for (const placeholder in replacements) {
+                message = message.replace(`{${placeholder}}`, replacements[placeholder]);
+            }
+            alert(message);
+        }
+
+        /**
+         * 数组乱序
+         */
+        function shuffleArray(array) {
+            let newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+
+        // --- 核心功能：Amazon Polly 播放 ---
+        
+        async function playAmazonPolly(text, onEndedCallback = null) {
+            if (!text || isPlaying) return Promise.resolve();
+
+            const voiceId = voiceSelect.value;
+            const languageCode = languageSelect.value;
+
+            if (!voiceId) {
+                showMessageBox('msgNoVoiceSelected');
+                return Promise.resolve();
+            }
+            
+            // UI 状态：播放按钮禁用和加载中（仅测验模式）
+            const originalButtonContent = quizPlayButton ? quizPlayButton.innerHTML : '';
+            if (quizPlayButton) {
+                quizPlayButton.innerHTML = `<i class="fas fa-spinner fa-spin mr-2 loading-spinner"></i>`;
+                quizPlayButton.disabled = true;
+            }
+            isPlaying = true;
+
+            return new Promise(async (resolve, reject) => {
+                try {
+                    const response = await fetchWithRetry(LAMBDA_SYNTHESIZE_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text, voiceId, languageCode })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.audioBase64) {
+                        audioPlayer.src = `data:audio/mp3;base64,${data.audioBase64}`;
+                        audioPlayer.play();
+
+                        const onEnded = () => {
+                            // 播放结束或错误时清理状态
+                            if (quizPlayButton) {
+                                quizPlayButton.innerHTML = originalButtonContent;
+                                quizPlayButton.disabled = false;
+                                if (quizPlayExampleButton && currentQuizWord) {
+                                    quizPlayExampleButton.disabled = !currentQuizWord.example;
+                                }
+                            }
+                            isPlaying = false;
+                            if (onEndedCallback) {
+                                onEndedCallback();
+                            }
+                            audioPlayer.removeEventListener('ended', onEnded);
+                            audioPlayer.removeEventListener('error', onError);
+                            resolve();
+                        };
+                        
+                        const onError = (e) => {
+                            console.error("Audio playback error:", e);
+                            showMessageBox('msgApiError', { error: '音频播放失败，请检查音色和网络。' }); 
+                            if (quizPlayButton) {
+                                quizPlayButton.innerHTML = originalButtonContent;
+                                quizPlayButton.disabled = false;
+                            }
+                            isPlaying = false;
+                            audioPlayer.removeEventListener('ended', onEnded);
+                            audioPlayer.removeEventListener('error', onError);
+                            resolve(); // 即使出错也 resolve，不阻塞后续流程
+                        };
+
+                        audioPlayer.addEventListener('ended', onEnded, { once: true });
+                        audioPlayer.addEventListener('error', onError, { once: true });
+
+                    } else {
+                        throw new Error(t.msgBackendNoAudio);
+                    }
+
+                } catch (error) {
+                    console.error("Error synthesizing speech:", error);
+                    showMessageBox('msgApiError', { error: error.message });
+                    if (quizPlayButton) {
+                        quizPlayButton.innerHTML = originalButtonContent;
+                        quizPlayButton.disabled = false;
+                    }
+                    isPlaying = false;
+                    resolve(); // 即使出错也 resolve，不阻塞后续流程
+                }
+            });
+        }
+
+        // --- 核心功能：测验流程 ---
+
+        /**
+         * 启动新一轮测验
+         */
+        function startQuizRound() {
+            if (allWordsData.length === 0) {
+                 showMessageBox('msgNoDataInSheet');
+                 return;
+            }
+
+            // 如果有未掌握的单词，优先复习它们
+            if (unknownWordsList.length > 0) {
+                currentQuizList = shuffleArray([...unknownWordsList]);
+                unknownWordsList = []; // 重置未掌握列表，让用户重新标记
+                console.log(`开始复习 ${currentQuizList.length} 个未掌握的单词。`);
+            } else {
+                // 否则，使用所有单词开始新一轮
+                currentQuizList = shuffleArray([...allWordsData]);
+                unknownWordsList = [];
+                console.log(`开始新一轮测验，总计 ${currentQuizList.length} 个单词。`);
+            }
+            
+            nextQuizWord();
+            initialPrompt.classList.add('hidden');
+            quizPrompt.classList.remove('hidden');
+        }
+
+        /**
+         * 切换到下一个测验单词
+         */
+        function nextQuizWord() {
+            if (currentQuizList.length === 0) {
+                currentQuizWord = null;
+                updateQuizStats();
+                // 本轮结束
+                if (unknownWordsList.length > 0) {
+                    // 如果有新的未掌握单词，开始新的复习轮次
+                    startQuizRound(); 
+                } else {
+                    // 所有单词都掌握了
+                    quizPrompt.textContent = t.msgAllWordsMastered;
+                    quizPlayButton.classList.add('hidden');
+                    quizPlayExampleButton.classList.add('hidden');
+                    quizControls.classList.add('hidden');
+                    quizDetailsPanel.classList.add('hidden');
+                }
+                return;
+            }
+
+            // 随机抽取一个单词
+            const randomIndex = Math.floor(Math.random() * currentQuizList.length);
+            currentQuizWord = currentQuizList.splice(randomIndex, 1)[0]; 
+            
+            resetQuizUI();
+            
+            // 自动播放第一次发音，并在结束后显示控制按钮
+            playAmazonPolly(currentQuizWord.word, () => {
+                quizControls.classList.remove('hidden');
+            });
+        }
+
+        /**
+         * 重置测验UI状态
+         */
+        function resetQuizUI() {
+            quizDetailsPanel.classList.add('hidden');
+            quizDetailsContent.innerHTML = '';
+            quizControls.classList.add('hidden'); 
+            
+            quizPlayButton.classList.remove('hidden');
+            quizPlayButton.disabled = false;
+            if (currentQuizWord && currentQuizWord.example) {
+                quizPlayExampleButton.classList.remove('hidden');
+                quizPlayExampleButton.disabled = false;
+            } else {
+                quizPlayExampleButton.classList.add('hidden');
+            }
+            quizKnowBtn.disabled = false;
+            quizUnknownBtn.disabled = false;
+            quizPrompt.textContent = t.quizPrompt;
+
+            // 恢复播放按钮的原始文本
+            quizPlayButton.innerHTML = `<i class="fas fa-play mr-2"></i> ${t.quizPlayButtonText}`;
+
+            updateQuizStats();
+            
+            // 重新绑定播放按钮的点击事件
+            quizPlayButton.onclick = () => {
+                playAmazonPolly(currentQuizWord.word, () => {
+                    quizControls.classList.remove('hidden');
+                });
+            };
+        }
+
+        /**
+         * 更新测验统计数据
+         */
+        function updateQuizStats() {
+            const totalWords = allWordsData.length;
+            const remainingInRound = currentQuizList.length + (currentQuizWord ? 1 : 0);
+            
+            quizStats.innerHTML = `
+                <span class="bg-blue-100 text-blue-800 text-sm font-medium me-2 px-2.5 py-1 rounded-full">总计: ${totalWords}</span>
+                <span class="bg-yellow-100 text-yellow-800 text-sm font-medium me-2 px-2.5 py-1 rounded-full">剩余: ${remainingInRound}</span>
+                <span class="bg-red-100 text-red-800 text-sm font-medium px-2.5 py-1 rounded-full">未掌握: ${unknownWordsList.length}</span>
+            `;
+        }
+
+        /**
+         * 显示单词详情
+         */
+        function showQuizDetails(isKnown) {
+            const word = currentQuizWord;
+            const statusMessage = isKnown ? 
+                '<span class="text-green-600 font-bold">✓ 回答正确！</span>' : 
+                '<span class="text-red-600 font-bold">✗ 需要复习！</span>';
+                
+            const detailsHtml = `
+                <p class="mb-3 text-lg">${statusMessage}</p>
+                <div class="space-y-2">
+                    <p><strong>${t.word}:</strong> <span class="text-xl font-bold text-blue-800">${word.word || 'N/A'}</span> (<span class="text-gray-500">${word.phonetic || 'N/A'}</span>)</p>
+                    <p><strong>${t.definition}:</strong> ${word.definition || 'N/A'}</p>
+                    <p><strong>${t.exampleSentenceTitle}:</strong> ${word.example || 'N/A'}</p>
+                    <p><strong>${t.exampleTranslation}:</strong> ${word.exampleTranslation || 'N/A'}</p>
+                </div>
+            `;
+            quizDetailsContent.innerHTML = detailsHtml;
+            quizDetailsPanel.classList.remove('hidden');
+
+            // 禁用当前操作按钮
+            quizKnowBtn.disabled = true;
+            quizUnknownBtn.disabled = true;
+            quizPlayButton.disabled = true; 
+            quizPrompt.classList.add('hidden');
+        }
+
+        function handleKnow() {
+            showQuizDetails(true);
+        }
+
+        function handleUnknown() {
+            unknownWordsList.push(currentQuizWord);
+            showQuizDetails(false);
+        }
+
+        // --- 文件和数据处理 ---
+
+        /**
+         * 从 Excel/CSV 文件加载单词数据
+         */
+        function loadDataFromExcel(file) {
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    
+                    if (!firstSheetName) {
+                        showMessageBox('msgNoWorksheet');
+                        return;
+                    }
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+                    if (rows.length === 0) {
+                        showMessageBox('msgNoDataInSheet');
+                        return;
+                    }
+                    
+                    const nonEmptyRows = rows.filter(row =>
+                        row.some(cell => (cell !== undefined && cell !== null && `${cell}`.trim() !== ''))
+                    );
+
+                    if (nonEmptyRows.length === 0) {
+                        showMessageBox('msgNoDataInSheet');
+                        return;
+                    }
+
+                    const headerKeywords = ['word', '单词', 'phonetic', '音标', 'definition', '释义', 'example', '例句', 'exampletranslation', '例句翻译'];
+                    const firstRow = nonEmptyRows[0].map(cell => `${cell}`.trim().toLowerCase());
+                    const hasHeader = firstRow.some(cell => headerKeywords.includes(cell));
+                    const dataRows = hasHeader ? nonEmptyRows.slice(1) : nonEmptyRows;
+
+                    allWordsData = dataRows.map(row => {
+                        const [word = '', phonetic = '', definition = '', example = '', exampleTranslation = ''] = row;
+                        return {
+                            word: `${word}`.trim(),
+                            phonetic: `${phonetic}`.trim(),
+                            definition: `${definition}`.trim(),
+                            example: `${example}`.trim(),
+                            exampleTranslation: `${exampleTranslation}`.trim()
+                        };
+                    }).filter(item => item.word);
+                    
+                    if (allWordsData.length === 0) {
+                        showMessageBox('msgNoDataInSheet');
+                        return;
+                    }
+
+                    quizCard.classList.add('app-loaded');
+                    
+                    // 加载成功后，根据当前模式初始化
+                    if (currentMode === 'study') {
+                        studyCurrentIndex = 0;
+                        displayStudyWord();
+                    } else {
+                        quizPlayButton.disabled = false;
+                        startQuizRound();
+                    } 
+
+                } catch (error) {
+                    console.error(error);
+                    showMessageBox('msgExcelReadFailed');
+                }
+            };
+            
+            reader.onerror = () => {
+                showMessageBox('msgFileReaderError');
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        /**
+         * 处理文件选择事件（input[type=file] 的 change 回调）
+         */
+        function handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) {
+                return;
+            }
+            loadDataFromExcel(file);
+        }
+
+        /**
+         * 导出未掌握的单词
+         */
+        function exportUnknownWords() {
+            if (unknownWordsList.length === 0) {
+                showMessageBox('msgNoDataToDownload');
+                return;
+            }
+
+            const headers = ["word", "phonetic", "definition", "example", "exampleTranslation"];
+            
+            const dataForSheet = unknownWordsList.map(word => {
+                let row = {};
+                headers.forEach(header => {
+                    row[header] = word[header] || ''; 
+                });
+                return row;
+            });
+
+            const ws = XLSX.utils.json_to_sheet(dataForSheet, { 
+                header: headers,
+                // 重命名表头为中文
+                headerMap: {
+                    "word": "单词",
+                    "phonetic": "音标",
+                    "definition": "释义",
+                    "example": "例句",
+                    "exampleTranslation": "例句翻译"
+                }
+            });
+            
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "未掌握的单词");
+            
+            XLSX.writeFile(wb, "my_unknown_words.xlsx");
+        }
+
+        // --- 一些旧版本中使用到的回调封装，保持事件绑定不报错 ---
+
+        /**
+         * 播放当前单词发音（供播放按钮绑定使用）
+         */
+        function playCurrentWordPronunciation() {
+            if (!currentQuizWord) {
+                return;
+            }
+            playAmazonPolly(currentQuizWord.word, () => {
+                quizControls.classList.remove('hidden');
+            });
+        }
+
+        // 新增播放例句函数
+        function playCurrentExamplePronunciation() {
+            if (!currentQuizWord || !currentQuizWord.example) return;
+            playAmazonPolly(currentQuizWord.example, () => {
+                quizControls.classList.remove('hidden');
+            });
+        }
+
+        /**
+         * 根据是否认识单词处理答题结果
+         */
+        function handleWordKnowledge(isKnown) {
+            if (isKnown) {
+                handleKnow();
+            } else {
+                handleUnknown();
+            }
+        }
+
+        /**
+         * 切换到下一个测验单词（供“下一个单词”按钮绑定使用）
+         */
+        function startNextQuizWord() {
+            nextQuizWord();
+        }
+
+        // --- 语音设置逻辑 ---
+
+        /**
+         * 从后端 API 加载 Polly 语言和音色，逻辑与 player.html 保持一致。
+         */
+        async function loadAllPollyLanguagesAndVoices() {
+            const loadingLanguages = t.msgLoadingLanguages || '加载语言...';
+            const loadingVoices = t.msgLoadingVoices || '加载音色...';
+
+            languageSelect.innerHTML = `<option value="">${loadingLanguages}</option>`;
+            voiceSelect.innerHTML = `<option value="">${loadingVoices}</option>`;
+            if (awsLoading) {
+                awsLoading.classList.remove('hidden');
+            }
+
+            try {
+                const response = await fetch(LAMBDA_VOICES_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({}),
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    const messageTemplate = t.msgApiVoiceListFailed || '无法加载音色列表，状态: {status}，错误: {error}';
+                    throw new Error(
+                        messageTemplate
+                            .replace('{status}', response.status)
+                            .replace('{error}', errorText || '未知错误')
+                    );
+                }
+
+                const data = await response.json();
+                if (!data || !Array.isArray(data.Voices)) {
+                    throw new Error(t.msgApiVoiceListFormatError || '后端返回的数据格式不正确，缺少音色列表。');
+                }
+
+                allPollyVoices = data.Voices;
+                populatePollyLanguageSelector();
+            } catch (error) {
+                console.error('Failed to load all Polly languages and voices:', error);
+                const loadFailedText = t.msgLoadFailed || '加载失败';
+                languageSelect.innerHTML = `<option value="">${loadFailedText}</option>`;
+                voiceSelect.innerHTML = `<option value="">${loadFailedText}</option>`;
+                showMessageBox('msgLoadVoicesFailed', { error: error.message });
+            } finally {
+                if (awsLoading) {
+                    awsLoading.classList.add('hidden');
+                }
+            }
+        }
+
+        // --- 模式切换功能 ---
+        
+        let currentMode = 'study'; // 'study' 或 'quiz'
+        
+        function switchMode(mode) {
+            // 停止学习模式的自动播放
+            if (currentMode === 'study') {
+                stopStudyAutoPlay();
+            }
+            
+            currentMode = mode;
+            
+            if (mode === 'study') {
+                modeStudyBtn.classList.add('active');
+                modeStudyBtn.classList.remove('bg-gray-400', 'hover:bg-gray-500');
+                modeStudyBtn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+                modeQuizBtn.classList.remove('active');
+                modeQuizBtn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                modeQuizBtn.classList.add('bg-gray-400', 'hover:bg-gray-500');
+                studyModeContent.classList.remove('hidden');
+                quizModeContent.classList.add('hidden');
+                quizExportBtn.parentElement.classList.add('hidden');
+                quizStats.classList.add('hidden');
+            } else {
+                modeStudyBtn.classList.remove('active');
+                modeStudyBtn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                modeStudyBtn.classList.add('bg-gray-400', 'hover:bg-gray-500');
+                modeQuizBtn.classList.add('active');
+                modeQuizBtn.classList.remove('bg-gray-400', 'hover:bg-gray-500');
+                modeQuizBtn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+                studyModeContent.classList.add('hidden');
+                quizModeContent.classList.remove('hidden');
+                quizExportBtn.parentElement.classList.remove('hidden');
+                quizStats.classList.remove('hidden');
+            }
+            
+            // 如果已加载数据，更新显示
+            if (allWordsData.length > 0) {
+                if (mode === 'study') {
+                    displayStudyWord();
+                } else {
+                    // 切换到测试模式时，如果还没有开始测验，则初始化测验
+                    if (currentQuizList.length === 0 && unknownWordsList.length === 0) {
+                        quizPlayButton.disabled = false;
+                        startQuizRound();
+                    } else {
+                        // 如果已经在测验中，更新统计信息
+                        updateQuizStats();
+                    }
+                }
+            }
+        }
+        
+        // --- 学习模式功能 ---
+        
+        function displayStudyWord() {
+            if (allWordsData.length === 0) {
+                studyWordDisplayArea.style.display = 'none';
+                studyInitialPrompt.classList.remove('hidden');
+                return;
+            }
+            
+            const word = allWordsData[studyCurrentIndex];
+            if (!word) return;
+            
+            studyInitialPrompt.classList.add('hidden');
+            studyWordDisplayArea.style.display = 'block';
+            
+            studyCurrentWord.textContent = word.word || '';
+            studyCurrentPhonetic.textContent = word.phonetic || '';
+            
+            // 显示释义
+            if (word.definition) {
+                studyCurrentDefinition.textContent = word.definition;
+                studyCurrentDefinition.classList.remove('hidden-content');
+                studyCurrentDefinition.classList.add('visible-content');
+            } else {
+                studyCurrentDefinition.classList.add('hidden-content');
+                studyCurrentDefinition.classList.remove('visible-content');
+            }
+            
+            // 显示例句
+            if (word.example) {
+                studyExampleSentence.textContent = word.example;
+                studyExampleTranslation.textContent = word.exampleTranslation || '';
+                studyExampleSentenceArea.classList.remove('hidden-content');
+                studyExampleSentenceArea.classList.add('visible-content');
+                studyPlayExampleBtn.disabled = false;
+            } else {
+                studyExampleSentenceArea.classList.add('hidden-content');
+                studyExampleSentenceArea.classList.remove('visible-content');
+                studyPlayExampleBtn.disabled = true;
+            }
+            
+            updateStudyProgress();
+            updateStudyButtons();
+        }
+        
+        function updateStudyProgress() {
+            if (allWordsData.length === 0) {
+                studyProgressBar.style.width = '0%';
+                studyProgressText.textContent = '0/0';
+                return;
+            }
+            const progress = ((studyCurrentIndex + 1) / allWordsData.length) * 100;
+            studyProgressBar.style.width = `${progress}%`;
+            studyProgressText.textContent = `${studyCurrentIndex + 1}/${allWordsData.length}`;
+        }
+        
+        function updateStudyButtons() {
+            studyPrevBtn.disabled = studyCurrentIndex === 0;
+            studyNextBtn.disabled = studyCurrentIndex >= allWordsData.length - 1;
+            studyPlayBtn.disabled = allWordsData.length === 0;
+            studyAutoPlayBtn.disabled = allWordsData.length === 0;
+            studyAutoPlayWithExampleBtn.disabled = allWordsData.length === 0;
+        }
+        
+        async function playStudyWord() {
+            if (allWordsData.length === 0) return;
+            const word = allWordsData[studyCurrentIndex];
+            if (!word || !word.word) return;
+            
+            // 先只显示单词和音标
+            studyCurrentDefinition.classList.add('hidden-content');
+            studyExampleSentenceArea.classList.add('hidden-content');
+            
+            // 播放单词
+            await playAmazonPolly(word.word);
+            
+            // 播放后显示释义和例句
+            if (word.definition) {
+                studyCurrentDefinition.classList.remove('hidden-content');
+                studyCurrentDefinition.classList.add('visible-content');
+            }
+            if (word.example) {
+                studyExampleSentenceArea.classList.remove('hidden-content');
+                studyExampleSentenceArea.classList.add('visible-content');
+            }
+        }
+        
+        async function playStudyWordWithExample() {
+            if (allWordsData.length === 0) return;
+            const word = allWordsData[studyCurrentIndex];
+            if (!word || !word.word) return;
+            
+            // 先只显示单词和音标
+            studyCurrentDefinition.classList.add('hidden-content');
+            studyExampleSentenceArea.classList.add('hidden-content');
+            
+            // 播放单词
+            await playAmazonPolly(word.word);
+            
+            // 显示释义
+            if (word.definition) {
+                studyCurrentDefinition.classList.remove('hidden-content');
+                studyCurrentDefinition.classList.add('visible-content');
+            }
+            
+            // 播放例句
+            if (word.example) {
+                studyExampleSentenceArea.classList.remove('hidden-content');
+                studyExampleSentenceArea.classList.add('visible-content');
+                await playAmazonPolly(word.example);
+            }
+        }
+        
+        function stopStudyAutoPlay() {
+            if (studyAutoPlayTimeoutId) {
+                clearTimeout(studyAutoPlayTimeoutId);
+                studyAutoPlayTimeoutId = null;
+            }
+            studyCurrentAutoPlayMode = 'none';
+            updateStudyAutoPlayButtons();
+        }
+        
+        function updateStudyAutoPlayButtons() {
+            if (studyCurrentAutoPlayMode === 'wordOnly') {
+                studyAutoPlayBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+                studyAutoPlayBtn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                studyAutoPlayBtn.innerHTML = '<i class="fas fa-pause mr-2"></i> 停止自动播放';
+            } else if (studyCurrentAutoPlayMode === 'wordWithExample') {
+                studyAutoPlayWithExampleBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+                studyAutoPlayWithExampleBtn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                studyAutoPlayWithExampleBtn.innerHTML = '<i class="fas fa-pause mr-2"></i> 停止自动播放';
+            } else {
+                studyAutoPlayBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                studyAutoPlayBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+                studyAutoPlayBtn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i> 自动播放';
+                studyAutoPlayWithExampleBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                studyAutoPlayWithExampleBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+                studyAutoPlayWithExampleBtn.innerHTML = '<i class="fas fa-sync mr-2"></i> 自动播放（带例句）';
+            }
+        }
+        
+        async function startStudyAutoPlay(mode) {
+            stopStudyAutoPlay();
+            studyCurrentAutoPlayMode = mode;
+            updateStudyAutoPlayButtons();
+            
+            const playNext = async () => {
+                if (studyCurrentAutoPlayMode === 'none') return;
+                
+                if (mode === 'wordOnly') {
+                    await playStudyWord();
+                } else {
+                    await playStudyWordWithExample();
+                }
+                
+                // 移动到下一个
+                if (studyCurrentIndex < allWordsData.length - 1) {
+                    studyCurrentIndex++;
+                    displayStudyWord();
+                } else {
+                    // 循环到开头
+                    studyCurrentIndex = 0;
+                    displayStudyWord();
+                }
+                
+                if (studyCurrentAutoPlayMode !== 'none') {
+                    const interval = parseInt(studyIntervalInput.value) || 2;
+                    studyAutoPlayTimeoutId = setTimeout(playNext, interval * 1000);
+                }
+            };
+            
+            await playNext();
+        }
+        
+        // --- 绑定事件和初始化 ---
+
+        function initializeApp() {
+            // 模式切换事件
+            modeStudyBtn.addEventListener('click', () => switchMode('study'));
+            modeQuizBtn.addEventListener('click', () => switchMode('quiz'));
+            
+            // 文件加载事件
+            languageSelect.addEventListener('change', loadVoiceOptionsForSelectedLanguage);
+            loadFileBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            // 测验模式事件
+            quizPlayButton.addEventListener('click', playCurrentWordPronunciation);
+            quizPlayExampleButton.addEventListener('click', playCurrentExamplePronunciation);
+            quizKnowBtn.addEventListener('click', () => handleWordKnowledge(true));
+            quizUnknownBtn.addEventListener('click', () => handleWordKnowledge(false));
+            quizNextWordBtn.addEventListener('click', startNextQuizWord);
+            quizExportBtn.addEventListener('click', exportUnknownWords);
+            
+            // 学习模式事件
+            studyPrevBtn.addEventListener('click', () => {
+                if (studyCurrentIndex > 0) {
+                    stopStudyAutoPlay();
+                    studyCurrentIndex--;
+                    displayStudyWord();
+                }
+            });
+            studyNextBtn.addEventListener('click', () => {
+                if (studyCurrentIndex < allWordsData.length - 1) {
+                    stopStudyAutoPlay();
+                    studyCurrentIndex++;
+                    displayStudyWord();
+                }
+            });
+            studyPlayBtn.addEventListener('click', playStudyWord);
+            studyPlayExampleBtn.addEventListener('click', async () => {
+                const word = allWordsData[studyCurrentIndex];
+                if (word && word.example) {
+                    await playAmazonPolly(word.example);
+                }
+            });
+            studyAutoPlayBtn.addEventListener('click', () => {
+                if (studyCurrentAutoPlayMode === 'wordOnly') {
+                    stopStudyAutoPlay();
+                } else {
+                    startStudyAutoPlay('wordOnly');
+                }
+            });
+            studyAutoPlayWithExampleBtn.addEventListener('click', () => {
+                if (studyCurrentAutoPlayMode === 'wordWithExample') {
+                    stopStudyAutoPlay();
+                } else {
+                    startStudyAutoPlay('wordWithExample');
+                }
+            });
+
+            // 加载 Polly 语言和音色
+            loadAllPollyLanguagesAndVoices();
+            
+            // 默认显示学习模式
+            switchMode('study');
+        }
+
+        // 填充语言选择器并设置默认语言为英语（en-US）以及该语言下的第一个音色
+        function populatePollyLanguageSelector() {
+            const uniqueLanguageCodes = [...new Set(allPollyVoices.map(voice => voice.LanguageCode))].sort();
+            languageSelect.innerHTML = '';
+            
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = t.msgSelectLanguage || '选择语言';
+            languageSelect.appendChild(defaultOption);
+            
+            uniqueLanguageCodes.forEach(langCode => {
+                const option = document.createElement('option');
+                option.value = langCode;
+                option.textContent = ALL_APP_DATA.pollyLanguageDisplayNames[langCode] || langCode;
+                languageSelect.appendChild(option);
+            });
+
+            const defaultLang = 'en-US';
+            const langOption = Array.from(languageSelect.options).find(option => option.value === defaultLang);
+            if (langOption) {
+                languageSelect.value = defaultLang;
+            } else if (uniqueLanguageCodes.length > 0) {
+                languageSelect.value = uniqueLanguageCodes[0];
+            }
+
+            loadVoiceOptionsForSelectedLanguage();
+        }
+    
+        // 根据选中语言加载音色选项
+        function loadVoiceOptionsForSelectedLanguage() {
+            const selectedLang = languageSelect.value;
+            voiceSelect.innerHTML = '';
+    
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = t.msgSelectVoice || '选择音色...';
+            voiceSelect.appendChild(defaultOption);
+    
+            if (!selectedLang || !allPollyVoices.length) {
+                return;
+            }
+    
+            const filteredVoices = allPollyVoices
+                .filter(voice => voice && voice.LanguageCode === selectedLang)
+                .sort((a, b) => (a.Name || '').localeCompare(b.Name || ''));
+    
+            if (filteredVoices.length === 0) {
+                const noVoiceOption = document.createElement('option');
+                noVoiceOption.value = '';
+                noVoiceOption.textContent = t.msgNoVoicesForLang || '此语言或引擎无可用音色';
+                voiceSelect.appendChild(noVoiceOption);
+                return;
+            }
+    
+            filteredVoices.forEach(voice => {
+                const option = document.createElement('option');
+                option.value = voice.Id;
+                const displayName = ALL_APP_DATA.pollyLanguageDisplayNames[voice.LanguageCode] || voice.LanguageCode;
+                const engineLabel = (voice.SupportedEngines && voice.SupportedEngines.includes('neural')) ? 'Neural' : 'Standard';
+                option.textContent = `${voice.Name} (${voice.Gender}, ${displayName}, ${engineLabel})`;
+                voiceSelect.appendChild(option);
+            });
+
+            if (filteredVoices.length > 0) {
+                voiceSelect.value = filteredVoices[0].Id;
+            }
+        }
+
+        // DOM 加载完成后运行初始化
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>

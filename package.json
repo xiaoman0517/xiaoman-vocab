@@ -1,0 +1,19 @@
+{
+  "name": "xiaomanjici-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "多语言听写测验独立应用 —— Next.js 包装，用于部署到 Vercel",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "^16.3.2",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}
